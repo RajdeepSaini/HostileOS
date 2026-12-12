@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/*
+ * Selawik (Microsoft's open-source stand-in for Segoe UI) is injected at runtime
+ * from src/assets/fonts/index.ts so that the fonts are inlined into the bundle.
+ */
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Selawik", system-ui, -apple-system, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Selawik", system-ui, -apple-system, "Helvetica Neue",
+    Arial, sans-serif;
+
+  /* Windows 11 motion: fast-in, gentle settle */
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-fade-in-slow: fade-in 0.8s ease-out both;
+  --animate-smoke-in: fade-in 0.167s linear both;
+  --animate-dialog-in: dialog-in 0.25s cubic-bezier(0, 0, 0, 1) both;
+  --animate-rise-in: rise-in 0.4s cubic-bezier(0.1, 0.9, 0.2, 1) both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(1.05);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: #000;
+    color: #fff;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Windows uses the arrow cursor on buttons, not the hand. */
+  button {
+    cursor: default;
+  }
+}
