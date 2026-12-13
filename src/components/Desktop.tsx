@@ -2,6 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, 
 import wallpaper from "../assets/wallpaper.jpg";
 import { cn } from "../utils/cn";
 import { Countulator } from "./apps/Countulator";
+import { EdgeBrowser } from "./apps/EdgeBrowser";
+import {
+  createInitialFs,
+  DO_NOT_OPEN_TEXT,
+  ERROR_LOG_TEXT,
+  VIRTUAL_LOCATIONS,
+  type FsNode,
+} from "./apps/explorer/fsData";
+import { FileExplorer } from "./apps/FileExplorer";
 import { InkPad, type ShakeSignal } from "./apps/InkPad";
 import { MathDial } from "./apps/MathDial";
 import { PhysicsWindow } from "./desktop/PhysicsWindow";
@@ -23,6 +32,7 @@ import {
   PhoneLinkIcon,
   PhotosIcon,
   PowerIcon,
+  RecycleBinFullIcon,
   RecycleBinIcon,
   SearchIcon,
   SettingsIcon,
@@ -51,14 +61,18 @@ interface PinnedItem {
   label: string;
   icon: IconComp;
   appId?: AppId;
+  windowId?: string;
+  initialPath?: string;
 }
 
 const PINNED: PinnedItem[] = [
+  { label: "Edge", icon: EdgeIcon, appId: "edge" },
+  { label: "File Explorer", icon: FolderIcon, appId: "explorer", initialPath: VIRTUAL_LOCATIONS.HOME },
+  { label: "This PC", icon: MonitorIcon, appId: "explorer", windowId: "explorer:this-pc", initialPath: VIRTUAL_LOCATIONS.THIS_PC },
   { label: "Notepad", icon: NotepadIcon, appId: "notepad" },
   { label: "Phone Link", icon: PhoneLinkIcon, appId: "phone" },
   { label: "Calculator", icon: CalculatorIcon, appId: "calculator" },
-  { label: "Edge", icon: EdgeIcon },
-  { label: "File Explorer", icon: FolderIcon },
+  { label: "Recycle Bin", icon: RecycleBinIcon, appId: "explorer", windowId: "explorer:recycle-bin", initialPath: VIRTUAL_LOCATIONS.RECYCLE_BIN },
   { label: "Settings", icon: SettingsIcon },
   { label: "Microsoft Store", icon: StoreIcon },
   { label: "Photos", icon: PhotosIcon },
@@ -66,40 +80,16 @@ const PINNED: PinnedItem[] = [
 ];
 
 const TASKBAR_APPS: { appId: AppId; label: string; icon: IconComp }[] = [
+  { appId: "edge", label: "Microsoft Edge", icon: EdgeIcon },
+  { appId: "explorer", label: "File Explorer", icon: FolderIcon },
   { appId: "notepad", label: "Notepad", icon: NotepadIcon },
   { appId: "phone", label: "Phone Link", icon: PhoneLinkIcon },
   { appId: "calculator", label: "Calculator", icon: CalculatorIcon },
 ];
 
-const DO_NOT_OPEN_TEXT = [
-  "DO NOT OPEN",
-  "-----------",
-  "Well, you opened it.",
-  "",
-  "Congratulations on ignoring a very clear filename.",
-  "If you'd like to leave an apology below, please draw",
-  "each letter carefully by hand.",
-  "",
-  "(Keyboard support was removed in HostileOS 11 for",
-  "\"environmental reasons\".)",
-  "",
-  "Your apology: ",
-].join("\n");
-
-const ERROR_LOG_TEXT = [
-  "[00:00:01] BOOT: 4 of 5 spinner dots fell off.",
-  "[00:00:14] BOOT: Remaining dot tried its best.",
-  "[00:00:29] KERNEL: ERR_SUCCESS_FAILED_SUCCESSFULLY",
-  "[00:01:02] AUTH: User definitely scanned the QR code.",
-  "[00:02:19] DWM: Window gravity set to 'unnecessary'.",
-  "[00:02:20] INKPAD: Keyboard disconnected emotionally.",
-  "",
-  "End of report. ",
-].join("\n");
-
 const RECOMMENDED = [
   { label: "DO_NOT_OPEN.txt", meta: "Desktop", icon: DocumentIcon, fileText: DO_NOT_OPEN_TEXT },
-  { label: "Final_Error_Report.log", meta: "System", icon: DocumentIcon, fileText: ERROR_LOG_TEXT },
+  { label: "Final_Error_Report.log", meta: "Documents", icon: DocumentIcon, fileText: ERROR_LOG_TEXT },
   { label: "Never Gonna Give You Up.mp4", meta: "Videos", icon: VideoIcon },
 ];
 
@@ -107,12 +97,16 @@ interface DesktopIconItem {
   label: string;
   icon: IconComp;
   appId?: AppId;
+  windowId?: string;
+  initialPath?: string;
+  isRecycleBin?: boolean;
   file?: { name: string; text: string };
 }
 
 const DESKTOP_ICONS: DesktopIconItem[] = [
-  { label: "This PC", icon: MonitorIcon },
-  { label: "Recycle Bin", icon: RecycleBinIcon },
+  { label: "This PC", icon: MonitorIcon, appId: "explorer", windowId: "explorer:this-pc", initialPath: VIRTUAL_LOCATIONS.THIS_PC },
+  { label: "Recycle Bin", icon: RecycleBinIcon, appId: "explorer", windowId: "explorer:recycle-bin", initialPath: VIRTUAL_LOCATIONS.RECYCLE_BIN, isRecycleBin: true },
+  { label: "Microsoft Edge", icon: EdgeIcon, appId: "edge" },
   { label: "DO_NOT_OPEN.txt", icon: DocumentIcon, file: { name: "DO_NOT_OPEN.txt", text: DO_NOT_OPEN_TEXT } },
   { label: "Notepad", icon: NotepadIcon, appId: "notepad" },
   { label: "Phone Link", icon: PhoneLinkIcon, appId: "phone" },
@@ -127,8 +121,8 @@ const APP_SPECS: Record<
     title: "Untitled - Notepad",
     width: 740,
     height: 550,
-    minWidth: 460,
-    minHeight: 420,
+    minWidth: 420,
+    minHeight: 380,
     resizable: true,
   },
   phone: {
@@ -136,23 +130,39 @@ const APP_SPECS: Record<
     width: 760,
     height: 530,
     minWidth: 320,
-    minHeight: 460,
+    minHeight: 420,
     resizable: true,
   },
   calculator: {
     title: "Calculator",
     width: 340,
     height: 510,
-    minWidth: 300,
-    minHeight: 440,
-    resizable: false,
+    minWidth: 280,
+    minHeight: 380,
+    resizable: true,
+  },
+  explorer: {
+    title: "File Explorer",
+    width: 880,
+    height: 560,
+    minWidth: 460,
+    minHeight: 340,
+    resizable: true,
+  },
+  edge: {
+    title: "New tab — Bing - Microsoft Edge",
+    width: 960,
+    height: 610,
+    minWidth: 500,
+    minHeight: 360,
+    resizable: true,
   },
 };
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const EMPTY_SHAKE: ShakeSignal = { count: 0, intensity: 0 };
 
-function renderAppIcon(appId: AppId, className = "h-4 w-4") {
+function renderAppIcon(appId: AppId, className = "h-4 w-4", explorerLoc?: string, binHasItems?: boolean) {
   switch (appId) {
     case "notepad":
       return <NotepadIcon className={className} />;
@@ -160,6 +170,16 @@ function renderAppIcon(appId: AppId, className = "h-4 w-4") {
       return <PhoneLinkIcon className={className} />;
     case "calculator":
       return <CalculatorIcon className={className} />;
+    case "edge":
+      return <EdgeIcon className={className} />;
+    case "explorer":
+      if (explorerLoc === VIRTUAL_LOCATIONS.RECYCLE_BIN) {
+        return binHasItems ? <RecycleBinFullIcon className={className} /> : <RecycleBinIcon className={className} />;
+      }
+      if (explorerLoc === VIRTUAL_LOCATIONS.THIS_PC) {
+        return <MonitorIcon className={className} />;
+      }
+      return <FolderIcon className={className} />;
   }
 }
 
@@ -223,6 +243,20 @@ export function Desktop({ onRestart, onLock }: Props) {
   const [closeFailures, setCloseFailures] = useState<Record<string, number>>({});
   const [shakeSignals, setShakeSignals] = useState<Record<string, ShakeSignal>>({});
   const [dryNotepads, setDryNotepads] = useState<Record<string, boolean>>({});
+  const [windowMasses, setWindowMasses] = useState<Record<string, number>>({});
+  const [explorerLocations, setExplorerLocations] = useState<Record<string, string>>({});
+  const [anyWindowDragging, setAnyWindowDragging] = useState(false);
+
+  // Shared virtual filesystem for all File Explorer / Recycle Bin windows
+  const [fsNodes, setFsNodes] = useState<FsNode[]>(() => createInitialFs());
+  const [cDriveFreeBytes, setCDriveFreeBytes] = useState(14);
+  const [edgeNavRequest, setEdgeNavRequest] = useState<{ url: string; nonce: number } | null>(null);
+  const edgeNavNonceRef = useRef(1);
+
+  const recycledCount = useMemo(
+    () => fsNodes.filter((n) => n.parentId === VIRTUAL_LOCATIONS.RECYCLE_BIN).length,
+    [fsNodes],
+  );
 
   const nextZRef = useRef(10);
   const spawnCountRef = useRef(0);
@@ -287,7 +321,17 @@ export function Desktop({ onRestart, onLock }: Props) {
   );
 
   const openWindow = useCallback(
-    (appId: AppId, opts?: { id?: string; title?: string; fileName?: string; initialText?: string }) => {
+    (
+      appId: AppId,
+      opts?: {
+        id?: string;
+        title?: string;
+        fileName?: string;
+        initialText?: string;
+        initialPath?: string;
+        initialUrl?: string;
+      },
+    ) => {
       closeAll();
       const id = opts?.id ?? appId;
       const z = ++nextZRef.current;
@@ -328,7 +372,11 @@ export function Desktop({ onRestart, onLock }: Props) {
           payload:
             appId === "notepad"
               ? { fileName: opts?.fileName ?? "Untitled.txt", initialText: opts?.initialText ?? "" }
-              : undefined,
+              : appId === "explorer"
+                ? { initialPath: opts?.initialPath ?? VIRTUAL_LOCATIONS.THIS_PC }
+                : appId === "edge"
+                  ? { initialUrl: opts?.initialUrl }
+                  : undefined,
         };
         return [...prev, next];
       });
@@ -348,6 +396,25 @@ export function Desktop({ onRestart, onLock }: Props) {
     },
     [openWindow],
   );
+
+  const openUrlInEdge = useCallback(
+    (url: string) => {
+      const edgeExists = windows.some((w) => w.id === "edge");
+      openWindow("edge", { initialUrl: url });
+      if (edgeExists) {
+        setEdgeNavRequest({ url, nonce: edgeNavNonceRef.current++ });
+      }
+    },
+    [openWindow, windows],
+  );
+
+  const updateWindowTitle = useCallback((id: string, title: string) => {
+    setWindows((prev) => {
+      const target = prev.find((w) => w.id === id);
+      if (!target || target.title === title) return prev;
+      return prev.map((w) => (w.id === id ? { ...w, title } : w));
+    });
+  }, []);
 
   const minimizeWindow = useCallback((id: string) => {
     setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, minimized: true } : w)));
@@ -383,6 +450,18 @@ export function Desktop({ onRestart, onLock }: Props) {
       return copy;
     });
     setDryNotepads((prev) => {
+      if (!(id in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setWindowMasses((prev) => {
+      if (!(id in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setExplorerLocations((prev) => {
       if (!(id in prev)) return prev;
       const copy = { ...prev };
       delete copy[id];
@@ -453,7 +532,7 @@ export function Desktop({ onRestart, onLock }: Props) {
       return;
     }
     if (item.appId) {
-      openWindow(item.appId);
+      openWindow(item.appId, { id: item.windowId, initialPath: item.initialPath });
       return;
     }
     showToast(`${item.label} is a placeholder. Nothing here was harmed.`);
@@ -486,7 +565,7 @@ export function Desktop({ onRestart, onLock }: Props) {
       {/* Desktop icons */}
       <div className="absolute left-2 top-2 z-[1] flex max-h-[calc(100vh-64px)] flex-col flex-wrap content-start gap-1">
         {DESKTOP_ICONS.map((item) => {
-          const Icon = item.icon;
+          const Icon = item.isRecycleBin && recycledCount > 0 ? RecycleBinFullIcon : item.icon;
           const isSelected = selected === item.label;
           return (
             <button
@@ -514,7 +593,7 @@ export function Desktop({ onRestart, onLock }: Props) {
       {/* ───────────────── Window Manager Layer ───────────────── */}
       <div className="pointer-events-none absolute inset-x-0 bottom-[48px] top-0 z-10 overflow-hidden">
         {windows.map((win) => {
-          const massKg = computeWindowMass(win.width, win.height);
+          const massKg = windowMasses[win.id] ?? computeWindowMass(win.width, win.height);
           const isDry = win.appId === "notepad" && !!dryNotepads[win.id];
           const titleBarExtra = isDry ? (
             <span className="ml-1 inline-flex animate-shake-hint items-center rounded-full bg-[#FDE7E9] px-2 py-0.5 text-[10.5px] font-medium text-[#A4262C]">
@@ -526,8 +605,14 @@ export function Desktop({ onRestart, onLock }: Props) {
             <PhysicsWindow
               key={win.id}
               win={win}
-              icon={renderAppIcon(win.appId)}
+              icon={renderAppIcon(
+                win.appId,
+                "h-4 w-4",
+                explorerLocations[win.id] ?? win.payload?.initialPath,
+                recycledCount > 0,
+              )}
               isFocused={focusedId === win.id && !win.minimized}
+              suppressBodyPointer={anyWindowDragging}
               onFocus={() => focusWindow(win.id)}
               onMinimize={() => minimizeWindow(win.id)}
               onToggleMaximize={() => toggleMaximize(win.id)}
@@ -535,6 +620,10 @@ export function Desktop({ onRestart, onLock }: Props) {
               onRequestClose={() => requestClose(win)}
               onResize={(w, h) => resizeWindow(win.id, w, h)}
               onHostileAction={handleHostileAction}
+              onDragActivityChange={setAnyWindowDragging}
+              onMassChange={(m) =>
+                setWindowMasses((prev) => (prev[win.id] === m ? prev : { ...prev, [win.id]: m }))
+              }
               onShake={win.appId === "notepad" ? (intensity) => handleShake(win.id, intensity) : undefined}
               titleBarExtra={titleBarExtra}
             >
@@ -552,6 +641,30 @@ export function Desktop({ onRestart, onLock }: Props) {
               )}
               {win.appId === "phone" && <MathDial onToast={showToast} />}
               {win.appId === "calculator" && <Countulator />}
+              {win.appId === "explorer" && (
+                <FileExplorer
+                  initialPath={win.payload?.initialPath ?? VIRTUAL_LOCATIONS.THIS_PC}
+                  nodes={fsNodes}
+                  setNodes={setFsNodes}
+                  cDriveFreeBytes={cDriveFreeBytes}
+                  setCDriveFreeBytes={setCDriveFreeBytes}
+                  onOpenTextFile={openTextFile}
+                  onOpenUrl={openUrlInEdge}
+                  onTitleChange={(title, locId) => {
+                    updateWindowTitle(win.id, title);
+                    setExplorerLocations((prev) => (prev[win.id] === locId ? prev : { ...prev, [win.id]: locId }));
+                  }}
+                  onToast={showToast}
+                />
+              )}
+              {win.appId === "edge" && (
+                <EdgeBrowser
+                  initialUrl={win.payload?.initialUrl}
+                  navigateRequest={edgeNavRequest}
+                  onTitleChange={(title) => updateWindowTitle(win.id, title)}
+                  onToast={showToast}
+                />
+              )}
             </PhysicsWindow>
           );
         })}
@@ -692,22 +805,6 @@ export function Desktop({ onRestart, onLock }: Props) {
             );
           })}
 
-          {/* Decorative placeholder pinned icons */}
-          {[
-            { label: "Edge", icon: EdgeIcon },
-            { label: "File Explorer", icon: FolderIcon },
-          ].map(({ label, icon: Icon }) => (
-            <button
-              key={label}
-              type="button"
-              aria-label={label}
-              title={label}
-              onClick={() => showToast(`${label} — this is a placeholder. We ran out of budget.`)}
-              className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 lg:flex"
-            >
-              <Icon className="h-[21px] w-[21px]" />
-            </button>
-          ))}
         </div>
 
         {/* right */}
@@ -787,7 +884,7 @@ export function Desktop({ onRestart, onLock }: Props) {
               </div>
               <button
                 type="button"
-                onClick={() => showToast("All 4,281 apps. Three of them work. You're welcome.")}
+                onClick={() => showToast("All 4,281 apps. Five of them work. You're welcome.")}
                 className="h-8 rounded-full border border-black/25 px-4 text-[13px] hover:bg-black/5"
               >
                 All apps
@@ -805,23 +902,27 @@ export function Desktop({ onRestart, onLock }: Props) {
               </button>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-1 sm:grid-cols-6">
-              {PINNED.map(({ label, icon: Icon, appId }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => {
-                    if (appId) {
-                      openWindow(appId);
-                    } else {
-                      showToast(`${label} — placeholder. Beautifully pointless.`);
-                    }
-                  }}
-                  className="flex flex-col items-center gap-1.5 rounded-[4px] px-1 py-3 hover:bg-black/[0.06]"
-                >
-                  <Icon className="h-8 w-8" />
-                  <span className="max-w-[80px] truncate text-center text-[12px] leading-4">{label}</span>
-                </button>
-              ))}
+              {PINNED.map(({ label, icon, appId, windowId, initialPath }) => {
+                const Icon =
+                  initialPath === VIRTUAL_LOCATIONS.RECYCLE_BIN && recycledCount > 0 ? RecycleBinFullIcon : icon;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      if (appId) {
+                        openWindow(appId, { id: windowId, initialPath });
+                      } else {
+                        showToast(`${label} — placeholder. Beautifully pointless.`);
+                      }
+                    }}
+                    className="flex flex-col items-center gap-1.5 rounded-[4px] px-1 py-3 hover:bg-black/[0.06]"
+                  >
+                    <Icon className="h-8 w-8" />
+                    <span className="max-w-[80px] truncate text-center text-[12px] leading-4">{label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="mt-6 border-t border-black/10 pt-4">

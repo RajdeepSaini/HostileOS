@@ -111,8 +111,69 @@
     }
   }
 
+  @keyframes angry-drive {
+    0%,
+    100% {
+      box-shadow: 0 0 0 1px rgba(196, 43, 28, 0.42), 0 0 12px rgba(196, 43, 28, 0.14);
+    }
+    50% {
+      box-shadow: 0 0 0 1.5px rgba(196, 43, 28, 0.78), 0 0 22px rgba(196, 43, 28, 0.32);
+    }
+  }
+  @keyframes index-shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes cls-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+      max-height: 0;
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+      max-height: 120px;
+    }
+  }
+  @keyframes indeterminate-bar {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(320%);
+    }
+  }
+  @keyframes plead-tremble {
+    0%,
+    100% {
+      transform: translateX(0) rotate(0deg);
+    }
+    20% {
+      transform: translateX(-1.5px) rotate(-1.2deg);
+    }
+    40% {
+      transform: translateX(1.5px) rotate(1.2deg);
+    }
+    60% {
+      transform: translateX(-1px) rotate(-0.8deg);
+    }
+    80% {
+      transform: translateX(1px) rotate(0.8deg);
+    }
+  }
+
   --animate-ink-pulse: ink-pulse 0.32s ease-out;
   --animate-cooldown-shrink: cooldown-shrink 0.65s linear forwards;
+  --animate-angry-drive: angry-drive 2.1s ease-in-out infinite;
+  --animate-index-shimmer: index-shimmer 2.6s linear infinite;
+  --animate-cls-drop: cls-drop 0.24s cubic-bezier(0.1, 0.9, 0.2, 1) both;
+  --animate-indeterminate-bar: indeterminate-bar 1.35s ease-in-out infinite;
+  --animate-plead-tremble: plead-tremble 0.42s ease-in-out infinite;
 }
 
 @layer base {

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from "react";
 import { cn } from "../../utils/cn";
 import { CloseIcon } from "../icons";
 
@@ -29,6 +29,9 @@ export function Win11Window({
   onTitleBarDoubleClick,
   onWindowPointerDown,
   titleBarExtra,
+  titleBarRight,
+  titleBarOverlay,
+  bodyRef,
   children,
   footer,
   className,
@@ -51,6 +54,9 @@ export function Win11Window({
   onTitleBarDoubleClick?: (e: MouseEvent<HTMLDivElement>) => void;
   onWindowPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
   titleBarExtra?: ReactNode;
+  titleBarRight?: ReactNode;
+  titleBarOverlay?: ReactNode;
+  bodyRef?: Ref<HTMLDivElement>;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -215,7 +221,7 @@ export function Win11Window({
         onPointerDown={onTitleBarPointerDown}
         onDoubleClick={onTitleBarDoubleClick}
         className={cn(
-          "flex h-8 shrink-0 select-none items-center justify-between pl-3 pr-0 touch-none",
+          "relative flex h-8 shrink-0 select-none items-center justify-between pl-3 pr-0 touch-none",
           onTitleBarPointerDown && (isDragging ? "cursor-grabbing" : "cursor-grab"),
         )}
       >
@@ -231,6 +237,7 @@ export function Win11Window({
           </span>
           {titleBarExtra}
         </div>
+        {titleBarRight && <div className="mr-1.5 flex shrink-0 items-center">{titleBarRight}</div>}
         <div
           className="flex shrink-0 items-stretch"
           onPointerDown={(e) => {
@@ -241,10 +248,13 @@ export function Win11Window({
         >
           {order.map(renderCaptionButton)}
         </div>
+        {titleBarOverlay}
       </div>
 
       {/* Body */}
-      <div className={cn("min-h-0 flex-1 overflow-y-auto", bodyClassName)}>{children}</div>
+      <div ref={bodyRef} className={cn("relative min-h-0 flex-1 overflow-y-auto", bodyClassName)}>
+        {children}
+      </div>
 
       {/* Footer command bar */}
       {footer && (

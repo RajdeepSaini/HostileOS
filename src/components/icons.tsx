@@ -210,17 +210,27 @@ export function FolderIcon(props: IconProps) {
 }
 
 export function EdgeIcon(props: IconProps) {
+  const id = `edge-${safeId(useId())}`;
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
       <defs>
-        <linearGradient id="edge-g" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={`${id}-a`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#37C1F0" />
           <stop offset="1" stopColor="#1C6DD0" />
+        </linearGradient>
+        <linearGradient id={`${id}-b`} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#0C59A4" />
+          <stop offset="1" stopColor="#1DB9A0" />
         </linearGradient>
       </defs>
       <path
         d="M21.6 12.6c-.5-4.6-3.6-7.4-8-7.4-4.7 0-8.4 3.4-8.4 8 0 4.3 3.2 6.8 7.1 6.8 3.4 0 5.8-1.7 6.6-4.4-1.9 1.3-4.3 1.9-6.5 1.5-2.6-.5-3.6-2.4-3.1-4.6 1.4 1.5 3.6 2.4 6 2.4 2.8 0 5.2-1 6.3-2.3Z"
-        fill="url(#edge-g)"
+        fill={`url(#${id}-a)`}
+      />
+      <path
+        d="M12.3 20c-4.9 0-8.9-3.5-8.9-8.1 0-3.1 1.8-5.9 4.5-7.2-1.8 1.9-2.5 4.9-1.5 7.4 1.1 2.8 3.9 4.3 6.8 4.1 1.9-.1 3.7-.9 5-2-.7 3.4-3.1 5.8-5.9 5.8Z"
+        fill={`url(#${id}-b)`}
+        opacity="0.92"
       />
     </svg>
   );
@@ -522,6 +532,324 @@ export function PersonGlyph(props: IconProps) {
     <svg viewBox="0 0 64 64" aria-hidden="true" {...props}>
       <circle cx="32" cy="23" r="11" fill="currentColor" />
       <path d="M11 54c1.8-11.2 10.4-18 21-18s19.2 6.8 21 18" fill="currentColor" />
+    </svg>
+  );
+}
+
+/* ── File Explorer & Edge glyphs ───────────────────────────────── */
+
+export function RecycleBinFullIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      {/* Crumpled papers peeking out */}
+      <path d="M7.2 7.2 8.6 4.4l3.1 1.4 2-2 2.9 2.3-.4 1.4Z" fill="#FFFFFF" stroke="#9DB2CC" strokeWidth="0.7" strokeLinejoin="round" />
+      <path d="M10.4 7.1 12.2 4.8l2.7 1.9-.6 1Z" fill="#FDE7E9" stroke="#C42B1C" strokeWidth="0.55" opacity="0.85" />
+      <path d="M5.25 7.25h13.5l-1 12.1a1.5 1.5 0 0 1-1.5 1.4H7.75a1.5 1.5 0 0 1-1.5-1.4Z" fill="#B9CBE0" stroke="#7B93AE" strokeWidth="0.9" />
+      <path d="M4 5.9h16" fill="none" stroke="#7B93AE" strokeWidth="1.1" strokeLinecap="round" />
+      <path d="M9.75 10v7M12 10v7M14.25 10v7" stroke="#7B93AE" strokeWidth="1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ArrowLeftIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M19 12H5.5" />
+        <path d="m11 6.5-5.5 5.5 5.5 5.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function ArrowUpIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M12 19V5.5" />
+        <path d="m6.5 11 5.5-5.5 5.5 5.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path d="m9 6 6 6-6 6" {...stroke} />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path d="m6 9 6 6 6-6" {...stroke} />
+    </svg>
+  );
+}
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+        <path d="M19.5 4.5v4.25h-4.25" />
+      </g>
+    </svg>
+  );
+}
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M3.5 10.8 12 3.8l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5A1.5 1.5 0 0 1 3.5 19Z" />
+      </g>
+    </svg>
+  );
+}
+
+export function PlusIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path d="M12 5v14M5 12h14" {...stroke} />
+    </svg>
+  );
+}
+
+export function CopyIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <rect x="8.5" y="8.5" width="11" height="11" rx="1.8" />
+        <path d="M15.5 8.5V6.3A1.8 1.8 0 0 0 13.7 4.5H6.3A1.8 1.8 0 0 0 4.5 6.3v7.4a1.8 1.8 0 0 0 1.8 1.8h2.2" />
+      </g>
+    </svg>
+  );
+}
+
+export function CutIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <circle cx="6.5" cy="7.5" r="2.5" />
+        <circle cx="6.5" cy="16.5" r="2.5" />
+        <path d="M19.5 6 8.8 15M8.8 9l10.7 9" />
+      </g>
+    </svg>
+  );
+}
+
+export function PasteIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <rect x="5.5" y="5.5" width="13" height="15" rx="2" />
+        <rect x="9" y="3.25" width="6" height="3.5" rx="1" />
+        <path d="M9 11.5h6M9 15h4" />
+      </g>
+    </svg>
+  );
+}
+
+export function RenameIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M4 16.5V20h3.5L18.2 9.3a1.5 1.5 0 0 0 0-2.1l-1.4-1.4a1.5 1.5 0 0 0-2.1 0Z" />
+        <path d="m13.2 7.3 3.5 3.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function TrashIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M4.5 6.75h15M9.5 6.75V4.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.95" />
+        <path d="M6.5 6.75 7.3 18.8a1.6 1.6 0 0 0 1.6 1.45h6.2a1.6 1.6 0 0 0 1.6-1.45l.8-12.05" />
+        <path d="M10.2 10.5v6M13.8 10.5v6" />
+      </g>
+    </svg>
+  );
+}
+
+export function InfoIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <circle cx="12" cy="12" r="8.75" />
+        <path d="M12 11v5" />
+      </g>
+      <circle cx="12" cy="8" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function SortIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M7 5v14M7 19l-3-3M7 19l3-3" />
+        <path d="M17 19V5M17 5l-3 3M17 5l3 3" />
+      </g>
+    </svg>
+  );
+}
+
+export function GridIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <rect x="4" y="4" width="6.5" height="6.5" rx="1.2" />
+        <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" />
+        <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" />
+        <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />
+      </g>
+    </svg>
+  );
+}
+
+export function ListIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path d="M4.5 7h15M4.5 12h15M4.5 17h15" {...stroke} />
+    </svg>
+  );
+}
+
+export function DriveIcon({ danger, ...props }: IconProps & { danger?: boolean }) {
+  const id = `drv-${safeId(useId())}`;
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E6ECF3" />
+          <stop offset="1" stopColor="#B8C5D4" />
+        </linearGradient>
+      </defs>
+      <path d="M4.5 6.5A1.8 1.8 0 0 1 6.3 5h11.4a1.8 1.8 0 0 1 1.8 1.5l1.5 7.5H3Z" fill={`url(#${id})`} stroke="#7D8FA3" strokeWidth="0.8" />
+      <rect x="3" y="13.2" width="18" height="5.8" rx="1.5" fill="#9AAEC4" stroke="#6B7F94" strokeWidth="0.8" />
+      <circle cx="17.2" cy="16.1" r="1.2" fill={danger ? "#C42B1C" : "#16A34A"} />
+      <rect x="5.5" y="15.3" width="6.5" height="1.6" rx="0.8" fill="#5A6D82" />
+    </svg>
+  );
+}
+
+export function DllIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path d="M5.5 3.25h8l5 5v12.5h-13Z" fill="#EEF1F5" stroke="#94A3B8" strokeWidth="0.9" strokeLinejoin="round" />
+      <path d="M13.5 3.25v5h5" fill="none" stroke="#94A3B8" strokeWidth="0.9" strokeLinejoin="round" />
+      <circle cx="12" cy="14.5" r="2.1" fill="none" stroke="#64748B" strokeWidth="1.2" />
+      <path d="M12 11.2v1.2M12 16.6v1.2M8.7 14.5h1.2M14.1 14.5h1.2M9.7 12.2l.85.85M13.45 15.95l.85.85M14.3 12.2l-.85.85M10.55 15.95l-.85.85" stroke="#64748B" strokeWidth="1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function BroomIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M19.5 4.5 11.5 12.5" />
+        <path d="M9 10l5 5-2.8 4.4a1.5 1.5 0 0 1-1.9.55L4.4 17.5a1.5 1.5 0 0 1-.5-2.15Z" />
+        <path d="m7.2 14.2 3.2 3.2" />
+      </g>
+    </svg>
+  );
+}
+
+export function CloudIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path
+        d="M7.2 18.5h10.2a3.8 3.8 0 0 0 .7-7.53 5.5 5.5 0 0 0-10.6-1.2A4.1 4.1 0 0 0 7.2 18.5Z"
+        fill="#37A4F2"
+        stroke="#0F6CBD"
+        strokeWidth="0.8"
+      />
+    </svg>
+  );
+}
+
+export function GlobeIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <circle cx="12" cy="12" r="8.75" />
+        <ellipse cx="12" cy="12" rx="3.8" ry="8.75" />
+        <path d="M3.6 9.5h16.8M3.6 14.5h16.8" />
+      </g>
+    </svg>
+  );
+}
+
+export function StarIcon({ filled, ...props }: IconProps & { filled?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path
+        d="m12 3.6 2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.6l-5.1 2.7.97-5.68L3.75 9.6l5.7-.83Z"
+        fill={filled ? "#005FB8" : "none"}
+        stroke={filled ? "#005FB8" : "currentColor"}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function MoreDotsIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <circle cx="6" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="18" cy="12" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function TagIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M12.6 4H19a1 1 0 0 1 1 1v6.4a1.5 1.5 0 0 1-.44 1.06l-7.1 7.1a1.5 1.5 0 0 1-2.12 0l-5.9-5.9a1.5 1.5 0 0 1 0-2.12l7.1-7.1A1.5 1.5 0 0 1 12.6 4Z" />
+      </g>
+      <circle cx="15.8" cy="8.2" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function SparkleIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path
+        d="M12 3c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8Z"
+        fill="currentColor"
+      />
+      <path d="M18.5 3.5c.2 1.3 1.2 2.3 2.5 2.5-1.3.2-2.3 1.2-2.5 2.5-.2-1.3-1.2-2.3-2.5-2.5 1.3-.2 2.3-1.2 2.5-2.5Z" fill="currentColor" opacity="0.7" />
+    </svg>
+  );
+}
+
+export function ShieldAlertIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path d="M12 2.5 4 5.6v5.8c0 5 3.3 9.2 8 10.6 4.7-1.4 8-5.6 8-10.6V5.6Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M12 8v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="16.2" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ExternalLinkIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M14 5h5v5M19 5l-8.5 8.5" />
+        <path d="M10.5 6.5H6.5A2 2 0 0 0 4.5 8.5v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-4" />
+      </g>
     </svg>
   );
 }
