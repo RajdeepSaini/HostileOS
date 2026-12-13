@@ -3,6 +3,7 @@ import { BlueScreen } from "./components/BlueScreen";
 import { BootSequence } from "./components/BootSequence";
 import { Desktop } from "./components/Desktop";
 import { LoginScreen } from "./components/LoginScreen";
+import { ArrowRightIcon } from "./components/icons";
 
 type Stage = "boot" | "bsod" | "restarting" | "login" | "desktop";
 
@@ -29,8 +30,9 @@ export default function App() {
   const handleSignedIn = useCallback(() => setStage("desktop"), []);
   const replay = useCallback(() => goTo("boot"), [goTo]);
   const lock = useCallback(() => goTo("login"), [goTo]);
+  const skipToDesktop = useCallback(() => goTo("desktop"), [goTo]);
 
-  // Tester shortcuts: Shift+R replay · Shift+B blue screen · Shift+L lock screen
+  // Tester shortcuts: Shift+R replay · Shift+B blue screen · Shift+L lock screen · Shift+D desktop
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -40,10 +42,16 @@ export default function App() {
       if (key === "r") goTo("boot");
       else if (key === "b") goTo("bsod");
       else if (key === "l") goTo("login");
+      else if (key === "d" && stage !== "desktop") goTo("desktop");
     };
+    const onHash = () => goTo(initialStage());
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [goTo]);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, [goTo, stage]);
 
   // After the BSOD: a beat of black, then the lock screen fades in.
   useEffect(() => {
@@ -58,6 +66,18 @@ export default function App() {
       {stage === "bsod" && <BlueScreen key={`bsod-${run}`} onConfirmed={handleConfirmed} />}
       {stage === "login" && <LoginScreen key={`login-${run}`} onSignedIn={handleSignedIn} />}
       {stage === "desktop" && <Desktop key={`desktop-${run}`} onRestart={replay} onLock={lock} />}
+
+      {stage !== "desktop" && (
+        <button
+          type="button"
+          onClick={skipToDesktop}
+          title="Skip to desktop (Shift+D)"
+          className="fixed right-4 top-4 z-[70] inline-flex h-8 cursor-default select-none items-center gap-1.5 rounded-[4px] border border-white/20 bg-[#1F1F1F]/65 px-3 font-sans text-[12.5px] leading-4 text-white/85 shadow-[0_4px_16px_rgba(0,0,0,0.28)] outline-none backdrop-blur-md transition-colors duration-150 hover:border-white/35 hover:bg-[#1F1F1F]/85 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#60CDFF] active:bg-[#1F1F1F]/95"
+        >
+          <span>Skip to desktop</span>
+          <ArrowRightIcon className="h-3.5 w-3.5 opacity-80" />
+        </button>
+      )}
     </div>
   );
 }

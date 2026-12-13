@@ -305,6 +305,169 @@ export function VideoIcon(props: IconProps) {
   );
 }
 
+export function NotepadIcon(props: IconProps) {
+  const id = `np-${safeId(useId())}`;
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <defs>
+        <linearGradient id={`${id}-body`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7AD8FF" />
+          <stop offset="1" stopColor="#2B88D8" />
+        </linearGradient>
+        <linearGradient id={`${id}-top`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1B66B8" />
+          <stop offset="1" stopColor="#0F4E96" />
+        </linearGradient>
+      </defs>
+      <rect x="4.25" y="3.5" width="15.5" height="17.5" rx="2.2" fill={`url(#${id}-body)`} />
+      <path d="M4.25 5.7A2.2 2.2 0 0 1 6.45 3.5h11.1a2.2 2.2 0 0 1 2.2 2.2v1.6H4.25Z" fill={`url(#${id}-top)`} />
+      <path d="M7.5 2.4v2.3M12 2.4v2.3M16.5 2.4v2.3" stroke="#C5E9FF" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M7.4 10.7h9.2M7.4 13.7h9.2M7.4 16.7h5.8" stroke="#FFFFFF" strokeWidth="1.25" strokeLinecap="round" opacity="0.92" />
+    </svg>
+  );
+}
+
+export function PhoneLinkIcon(props: IconProps) {
+  const id = `pl-${safeId(useId())}`;
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <defs>
+        <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#56C4FF" />
+          <stop offset="1" stopColor="#0E63C6" />
+        </linearGradient>
+        <linearGradient id={`${id}-scr`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E6F4FF" />
+          <stop offset="1" stopColor="#B4DCFF" />
+        </linearGradient>
+      </defs>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" fill={`url(#${id}-bg)`} />
+      <rect x="7.4" y="4.6" width="9.2" height="13.6" rx="1.1" fill={`url(#${id}-scr)`} />
+      <rect x="10.2" y="3.3" width="3.6" height="0.7" rx="0.35" fill="#0B478C" opacity="0.65" />
+      <rect x="10.2" y="19.3" width="3.6" height="0.85" rx="0.42" fill="#E6F4FF" opacity="0.9" />
+      <path
+        d="M10.4 9.5c0-.45.35-.8.8-.8h.45c.22 0 .41.15.47.36l.28.98a.5.5 0 0 1-.14.5l-.44.4a4.2 4.2 0 0 0 1.75 1.75l.4-.44a.5.5 0 0 1 .5-.14l.98.28a.49.49 0 0 1 .36.47v.45c0 .45-.35.8-.8.8A4.6 4.6 0 0 1 10.4 9.5Z"
+        fill="#0E63C6"
+      />
+    </svg>
+  );
+}
+
+export function CalculatorIcon(props: IconProps) {
+  const id = `calc-${safeId(useId())}`;
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <defs>
+        <linearGradient id={`${id}-body`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5D6B7D" />
+          <stop offset="1" stopColor="#343E4B" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="2.75" width="16" height="18.5" rx="2.4" fill={`url(#${id}-body)`} />
+      <rect x="6.2" y="4.9" width="11.6" height="4.2" rx="1" fill="#CBE7FF" />
+      <rect x="6.2" y="10.8" width="3.2" height="2.8" rx="0.6" fill="#E8EEF5" opacity="0.92" />
+      <rect x="10.4" y="10.8" width="3.2" height="2.8" rx="0.6" fill="#E8EEF5" opacity="0.92" />
+      <rect x="14.6" y="10.8" width="3.2" height="2.8" rx="0.6" fill="#8CCBFF" />
+      <rect x="6.2" y="14.8" width="3.2" height="2.8" rx="0.6" fill="#E8EEF5" opacity="0.92" />
+      <rect x="10.4" y="14.8" width="3.2" height="2.8" rx="0.6" fill="#E8EEF5" opacity="0.92" />
+      <rect x="14.6" y="14.8" width="3.2" height="4.4" rx="0.6" fill="#2A8BE0" />
+    </svg>
+  );
+}
+
+/* ── App glyphs ────────────────────────────────────────────────── */
+
+export function PhoneCallIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path
+        d="M6.6 3.5h2.2a1.4 1.4 0 0 1 1.35 1.05l.8 3.05a1.4 1.4 0 0 1-.4 1.36L9.1 10.3a12.3 12.3 0 0 0 4.6 4.6l1.34-1.45a1.4 1.4 0 0 1 1.36-.4l3.05.8a1.4 1.4 0 0 1 1.05 1.35v2.2a2.1 2.1 0 0 1-2.25 2.1A15.8 15.8 0 0 1 4.5 5.75 2.1 2.1 0 0 1 6.6 3.5Z"
+        {...stroke}
+      />
+    </svg>
+  );
+}
+
+export function PhoneOffIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path
+        d="M3.3 14.4c4.9-4.5 12.5-4.5 17.4 0a1.4 1.4 0 0 1 .1 2l-1.5 1.6a1.4 1.4 0 0 1-1.7.26l-2.6-1.45a1.4 1.4 0 0 1-.7-1.15l-.06-1.35a10.6 10.6 0 0 0-4.48 0l-.06 1.35a1.4 1.4 0 0 1-.7 1.15l-2.6 1.45a1.4 1.4 0 0 1-1.7-.26l-1.5-1.6a1.4 1.4 0 0 1 .1-2Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+export function BackspaceIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M9 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-6-6 6-6Z" />
+        <path d="m12 9.5 5 5M17 9.5l-5 5" />
+      </g>
+    </svg>
+  );
+}
+
+export function MicOffIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M12 3.5a2.75 2.75 0 0 1 2.75 2.75v4.5M9.25 9.25v2.5a2.75 2.75 0 0 0 4.6 2.04" />
+        <path d="M6 11.5a6 6 0 0 0 9.6 4.8M18 11.5a6 6 0 0 1-.65 2.72M12 17.5v3M8.75 20.5h6.5M3.5 3.5l17 17" />
+      </g>
+    </svg>
+  );
+}
+
+export function DropIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path
+        d="M12 3.2c-3 4.2-6 7.6-6 11.1a6 6 0 0 0 12 0c0-3.5-3-6.9-6-11.1Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+export function HistoryIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g {...stroke}>
+        <path d="M4.2 12a7.8 7.8 0 1 0 2.3-5.5L4.2 8.8" />
+        <path d="M4.2 4.5v4.3h4.3" />
+        <path d="M12 7.8V12l2.9 1.8" />
+      </g>
+    </svg>
+  );
+}
+
+export function MenuIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path d="M4 7h16M4 12h16M4 17h16" {...stroke} />
+    </svg>
+  );
+}
+
+export function WarningIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path
+        d="M12 3.5 2.8 19.5a1.2 1.2 0 0 0 1.04 1.8h16.32a1.2 1.2 0 0 0 1.04-1.8L12 3.5Z"
+        fill="#FCE100"
+        stroke="#9A7B00"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <path d="M12 9.5v5.2" stroke="#1F1F1F" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="12" cy="17.6" r="1.05" fill="#1F1F1F" />
+    </svg>
+  );
+}
+
 /* ── Windows furniture ─────────────────────────────────────────── */
 
 /** The classic blue/yellow UAC shield. */

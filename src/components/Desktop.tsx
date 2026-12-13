@@ -1,7 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type SVGProps } from "react";
 import wallpaper from "../assets/wallpaper.jpg";
 import { cn } from "../utils/cn";
+import { Countulator } from "./apps/Countulator";
+import { InkPad, type ShakeSignal } from "./apps/InkPad";
+import { MathDial } from "./apps/MathDial";
+import { PhysicsWindow } from "./desktop/PhysicsWindow";
+import { computeWindowMass, TASKBAR_HEIGHT, type AppId, type WindowInstance } from "./desktop/types";
+import { HostileCloseDialog } from "./dialogs/HostileCloseDialog";
 import {
+  BatteryIcon,
+  CalculatorIcon,
   ChatIcon,
   ChevronUpIcon,
   CloseIcon,
@@ -10,7 +18,9 @@ import {
   EdgeIcon,
   FolderIcon,
   MonitorIcon,
+  NotepadIcon,
   PersonGlyph,
+  PhoneLinkIcon,
   PhotosIcon,
   PowerIcon,
   RecycleBinIcon,
@@ -24,9 +34,9 @@ import {
   VolumeIcon,
   WidgetsIcon,
   WifiIcon,
-  BatteryIcon,
 } from "./icons";
 import { MenuRow } from "./win11/Field";
+import type { HostileActionKind } from "./win11/Window";
 
 interface Props {
   /** Replay the boot sequence (testing). */
@@ -35,28 +45,123 @@ interface Props {
   onLock: () => void;
 }
 
-const PINNED = [
-  { label: "Edge", icon: EdgeIcon, accent: "#1C6DD0" },
-  { label: "File Explorer", icon: FolderIcon, accent: "#F7C948" },
-  { label: "Microsoft Store", icon: StoreIcon, accent: "#7C9BD1" },
-  { label: "Photos", icon: PhotosIcon, accent: "#4E8FE0" },
-  { label: "Settings", icon: SettingsIcon, accent: "#6E7B8B" },
-  { label: "Terminal", icon: TerminalIcon, accent: "#2B2B2B" },
+type IconComp = ComponentType<SVGProps<SVGSVGElement>>;
+
+interface PinnedItem {
+  label: string;
+  icon: IconComp;
+  appId?: AppId;
+}
+
+const PINNED: PinnedItem[] = [
+  { label: "Notepad", icon: NotepadIcon, appId: "notepad" },
+  { label: "Phone Link", icon: PhoneLinkIcon, appId: "phone" },
+  { label: "Calculator", icon: CalculatorIcon, appId: "calculator" },
+  { label: "Edge", icon: EdgeIcon },
+  { label: "File Explorer", icon: FolderIcon },
+  { label: "Settings", icon: SettingsIcon },
+  { label: "Microsoft Store", icon: StoreIcon },
+  { label: "Photos", icon: PhotosIcon },
+  { label: "Terminal", icon: TerminalIcon },
 ];
+
+const TASKBAR_APPS: { appId: AppId; label: string; icon: IconComp }[] = [
+  { appId: "notepad", label: "Notepad", icon: NotepadIcon },
+  { appId: "phone", label: "Phone Link", icon: PhoneLinkIcon },
+  { appId: "calculator", label: "Calculator", icon: CalculatorIcon },
+];
+
+const DO_NOT_OPEN_TEXT = [
+  "DO NOT OPEN",
+  "-----------",
+  "Well, you opened it.",
+  "",
+  "Congratulations on ignoring a very clear filename.",
+  "If you'd like to leave an apology below, please draw",
+  "each letter carefully by hand.",
+  "",
+  "(Keyboard support was removed in HostileOS 11 for",
+  "\"environmental reasons\".)",
+  "",
+  "Your apology: ",
+].join("\n");
+
+const ERROR_LOG_TEXT = [
+  "[00:00:01] BOOT: 4 of 5 spinner dots fell off.",
+  "[00:00:14] BOOT: Remaining dot tried its best.",
+  "[00:00:29] KERNEL: ERR_SUCCESS_FAILED_SUCCESSFULLY",
+  "[00:01:02] AUTH: User definitely scanned the QR code.",
+  "[00:02:19] DWM: Window gravity set to 'unnecessary'.",
+  "[00:02:20] INKPAD: Keyboard disconnected emotionally.",
+  "",
+  "End of report. ",
+].join("\n");
 
 const RECOMMENDED = [
-  { label: "DO_NOT_OPEN.txt", meta: "Desktop", icon: DocumentIcon },
+  { label: "DO_NOT_OPEN.txt", meta: "Desktop", icon: DocumentIcon, fileText: DO_NOT_OPEN_TEXT },
+  { label: "Final_Error_Report.log", meta: "System", icon: DocumentIcon, fileText: ERROR_LOG_TEXT },
   { label: "Never Gonna Give You Up.mp4", meta: "Videos", icon: VideoIcon },
-  { label: "Final_Error_Report.log", meta: "System", icon: DocumentIcon },
 ];
 
-const DESKTOP_ICONS = [
+interface DesktopIconItem {
+  label: string;
+  icon: IconComp;
+  appId?: AppId;
+  file?: { name: string; text: string };
+}
+
+const DESKTOP_ICONS: DesktopIconItem[] = [
   { label: "This PC", icon: MonitorIcon },
   { label: "Recycle Bin", icon: RecycleBinIcon },
-  { label: "DO_NOT_OPEN.txt", icon: DocumentIcon },
+  { label: "DO_NOT_OPEN.txt", icon: DocumentIcon, file: { name: "DO_NOT_OPEN.txt", text: DO_NOT_OPEN_TEXT } },
+  { label: "Notepad", icon: NotepadIcon, appId: "notepad" },
+  { label: "Phone Link", icon: PhoneLinkIcon, appId: "phone" },
+  { label: "Calculator", icon: CalculatorIcon, appId: "calculator" },
 ];
 
+const APP_SPECS: Record<
+  AppId,
+  { title: string; width: number; height: number; minWidth: number; minHeight: number; resizable: boolean }
+> = {
+  notepad: {
+    title: "Untitled - Notepad",
+    width: 740,
+    height: 550,
+    minWidth: 460,
+    minHeight: 420,
+    resizable: true,
+  },
+  phone: {
+    title: "Phone Link",
+    width: 760,
+    height: 530,
+    minWidth: 320,
+    minHeight: 460,
+    resizable: true,
+  },
+  calculator: {
+    title: "Calculator",
+    width: 340,
+    height: 510,
+    minWidth: 300,
+    minHeight: 440,
+    resizable: false,
+  },
+};
+
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const EMPTY_SHAKE: ShakeSignal = { count: 0, intensity: 0 };
+
+function renderAppIcon(appId: AppId, className = "h-4 w-4") {
+  switch (appId) {
+    case "notepad":
+      return <NotepadIcon className={className} />;
+    case "phone":
+      return <PhoneLinkIcon className={className} />;
+    case "calculator":
+      return <CalculatorIcon className={className} />;
+  }
+}
 
 function CalendarPanel() {
   const today = new Date();
@@ -109,33 +214,46 @@ export function Desktop({ onRestart, onLock }: Props) {
   const [menu, setMenu] = useState<{ x: number; y: number; sub: string | null } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [userOpen, setUserOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
 
+  // Window Manager state
+  const [windows, setWindows] = useState<WindowInstance[]>([]);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [closeTarget, setCloseTarget] = useState<{ id: string; title: string; attempt: number } | null>(null);
+  const [closeFailures, setCloseFailures] = useState<Record<string, number>>({});
+  const [shakeSignals, setShakeSignals] = useState<Record<string, ShakeSignal>>({});
+  const [dryNotepads, setDryNotepads] = useState<Record<string, boolean>>({});
+
+  const nextZRef = useRef(10);
+  const spawnCountRef = useRef(0);
+  const closeAttemptRef = useRef(0);
   const toastTimer = useRef(0);
-  const now = new Date();
+
   const clock = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const dateLine = now.toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "numeric" });
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 15000);
+    return () => {
+      window.clearInterval(id);
       window.clearTimeout(toastTimer.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
-  const showToast = (message: string) => {
+  const showToast = useCallback((message: string) => {
     setToast(message);
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 4200);
-  };
+  }, []);
 
-  const closeAll = () => {
+  const closeAll = useCallback(() => {
     setStartOpen(false);
     setPowerOpen(false);
     setCalendarOpen(false);
     setTrayOpen(false);
     setUserOpen(false);
     setMenu(null);
-  };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -143,20 +261,211 @@ export function Desktop({ onRestart, onLock }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [closeAll]);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
       showToast("Welcome back. Everything we're collecting is stored safely. Forever.");
     }, 1400);
     return () => window.clearTimeout(t);
+  }, [showToast]);
+
+  const focusWindow = useCallback(
+    (id: string) => {
+      closeAll();
+      setFocusedId((cur) => (cur === id ? cur : id));
+      setWindows((prev) => {
+        const target = prev.find((w) => w.id === id);
+        if (!target) return prev;
+        const maxZ = prev.reduce((m, w) => (w.zIndex > m ? w.zIndex : m), 0);
+        if (!target.minimized && target.zIndex === maxZ) return prev;
+        const z = ++nextZRef.current;
+        return prev.map((w) => (w.id === id ? { ...w, zIndex: z, minimized: false } : w));
+      });
+    },
+    [closeAll],
+  );
+
+  const openWindow = useCallback(
+    (appId: AppId, opts?: { id?: string; title?: string; fileName?: string; initialText?: string }) => {
+      closeAll();
+      const id = opts?.id ?? appId;
+      const z = ++nextZRef.current;
+
+      setWindows((prev) => {
+        const existing = prev.find((w) => w.id === id);
+        if (existing) {
+          return prev.map((w) => (w.id === id ? { ...w, minimized: false, zIndex: z } : w));
+        }
+
+        const spec = APP_SPECS[appId];
+        const vw = window.innerWidth;
+        const vh = Math.max(240, window.innerHeight - TASKBAR_HEIGHT);
+        const width = Math.min(spec.width, Math.max(280, vw - 24));
+        const height = Math.min(spec.height, Math.max(300, vh - 24));
+
+        // Cascade cleanly near center while leaving desktop icons visible on the left.
+        const idx = spawnCountRef.current++ % 5;
+        const baseX = Math.max(12, Math.round((vw - width) / 2) + (idx - 1) * 34);
+        const baseY = Math.max(12, Math.round((vh - height) / 2) + (idx - 1) * 24);
+        const initialX = Math.max(0, Math.min(vw - width, baseX));
+        const initialY = Math.max(0, Math.min(vh - height, baseY));
+
+        const next: WindowInstance = {
+          id,
+          appId,
+          title: opts?.title ?? spec.title,
+          width,
+          height,
+          minWidth: Math.min(spec.minWidth, width),
+          minHeight: Math.min(spec.minHeight, height),
+          initialX,
+          initialY,
+          zIndex: z,
+          minimized: false,
+          maximized: false,
+          resizable: spec.resizable,
+          payload:
+            appId === "notepad"
+              ? { fileName: opts?.fileName ?? "Untitled.txt", initialText: opts?.initialText ?? "" }
+              : undefined,
+        };
+        return [...prev, next];
+      });
+      setFocusedId(id);
+    },
+    [closeAll],
+  );
+
+  const openTextFile = useCallback(
+    (fileName: string, text: string) => {
+      openWindow("notepad", {
+        id: `notepad:${fileName}`,
+        title: `${fileName} - Notepad`,
+        fileName,
+        initialText: text,
+      });
+    },
+    [openWindow],
+  );
+
+  const minimizeWindow = useCallback((id: string) => {
+    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, minimized: true } : w)));
+    setFocusedId((cur) => (cur === id ? null : cur));
   }, []);
+
+  const toggleMaximize = useCallback((id: string) => {
+    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, maximized: !w.maximized } : w)));
+  }, []);
+
+  const setMaximized = useCallback((id: string, value: boolean) => {
+    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, maximized: value } : w)));
+  }, []);
+
+  const resizeWindow = useCallback((id: string, width: number, height: number) => {
+    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, width, height } : w)));
+  }, []);
+
+  const requestClose = useCallback((win: WindowInstance) => {
+    const attempt = closeAttemptRef.current++;
+    setCloseTarget({ id: win.id, title: win.title, attempt });
+  }, []);
+
+  const confirmClose = useCallback(() => {
+    if (!closeTarget) return;
+    const { id, title } = closeTarget;
+    setWindows((prev) => prev.filter((w) => w.id !== id));
+    setFocusedId((cur) => (cur === id ? null : cur));
+    setCloseTarget(null);
+    setCloseFailures((prev) => {
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setDryNotepads((prev) => {
+      if (!(id in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    showToast(`Fine. "${title}" is closed. Happy now?`);
+  }, [closeTarget, showToast]);
+
+  const keepOpen = useCallback(
+    (reason: "button" | "dismiss") => {
+      if (!closeTarget) return;
+      const { id } = closeTarget;
+      setCloseFailures((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+      setCloseTarget(null);
+      showToast(
+        reason === "button"
+          ? "Got it — keeping the window open, just like you asked."
+          : "Closing canceled. You seemed unsure.",
+      );
+    },
+    [closeTarget, showToast],
+  );
+
+  const handleHostileAction = useCallback(
+    (kind: HostileActionKind) => {
+      if (kind === "swapped-min") {
+        showToast("Minimize? We thought you meant maximize. (The buttons are totally fine.)");
+      } else if (kind === "swapped-max") {
+        showToast("Maximize? Sure — tucked it safely down in the taskbar for you.");
+      } else if (kind === "decoy-close") {
+        showToast("Nice try — that was the decoy ×. The real one moved to the left.");
+      }
+    },
+    [showToast],
+  );
+
+  const handleShake = useCallback((id: string, intensity: number) => {
+    setShakeSignals((prev) => ({
+      ...prev,
+      [id]: { count: (prev[id]?.count ?? 0) + 1, intensity },
+    }));
+  }, []);
+
+  const handleTaskbarAppClick = (appId: AppId) => {
+    const matching = windows.filter((w) => w.appId === appId);
+    if (matching.length === 0) {
+      openWindow(appId);
+      return;
+    }
+    if (matching.length === 1) {
+      const only = matching[0];
+      if (!only.minimized && focusedId === only.id) {
+        minimizeWindow(only.id);
+      } else {
+        focusWindow(only.id);
+      }
+      return;
+    }
+    // Multiple instances (e.g., two Notepad files): cycle cleanly to the next one.
+    const sorted = [...matching].sort((a, b) => a.zIndex - b.zIndex);
+    const target = sorted[0];
+    focusWindow(target.id);
+  };
+
+  const launchDesktopIcon = (item: DesktopIconItem) => {
+    if (item.file) {
+      openTextFile(item.file.name, item.file.text);
+      return;
+    }
+    if (item.appId) {
+      openWindow(item.appId);
+      return;
+    }
+    showToast(`${item.label} is a placeholder. Nothing here was harmed.`);
+  };
 
   const onContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     setMenu({ x: e.clientX, y: e.clientY, sub: null });
     setStartOpen(false);
   };
+
+  const visibleCount = windows.filter((w) => !w.minimized).length;
 
   return (
     <div className="fixed inset-0 animate-fade-in-slow select-none overflow-hidden bg-black font-sans text-white">
@@ -165,12 +474,17 @@ export function Desktop({ onRestart, onLock }: Props) {
         src={wallpaper}
         alt=""
         draggable={false}
+        onClick={() => {
+          setSelected(null);
+          setFocusedId(null);
+          closeAll();
+        }}
         onContextMenu={onContextMenu}
         className="absolute inset-0 h-full w-full object-cover"
       />
 
       {/* Desktop icons */}
-      <div className="absolute left-2 top-2 grid grid-cols-[repeat(auto-fill,88px)] gap-1">
+      <div className="absolute left-2 top-2 z-[1] flex max-h-[calc(100vh-64px)] flex-col flex-wrap content-start gap-1">
         {DESKTOP_ICONS.map((item) => {
           const Icon = item.icon;
           const isSelected = selected === item.label;
@@ -179,16 +493,13 @@ export function Desktop({ onRestart, onLock }: Props) {
               key={item.label}
               type="button"
               onClick={() => setSelected(item.label)}
-              onDoubleClick={() =>
-                showToast(
-                  item.label === "DO_NOT_OPEN.txt"
-                    ? "You opened it. It's just the text 'DO NOT OPEN'. We're as surprised as you are."
-                    : `${item.label} is a placeholder. Nothing here was harmed.`,
-                )
-              }
+              onDoubleClick={() => launchDesktopIcon(item)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") launchDesktopIcon(item);
+              }}
               className={cn(
-                "flex w-[88px] flex-col items-center gap-1 rounded-[2px] p-2 text-center",
-                isSelected && "bg-white/25 ring-1 ring-white/40",
+                "flex w-[88px] flex-col items-center gap-1 rounded-[4px] p-2 text-center outline-none transition-colors hover:bg-white/10",
+                isSelected && "bg-white/25 ring-1 ring-white/40 hover:bg-white/25",
               )}
             >
               <Icon className="h-10 w-10 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]" />
@@ -200,8 +511,54 @@ export function Desktop({ onRestart, onLock }: Props) {
         })}
       </div>
 
+      {/* ───────────────── Window Manager Layer ───────────────── */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[48px] top-0 z-10 overflow-hidden">
+        {windows.map((win) => {
+          const massKg = computeWindowMass(win.width, win.height);
+          const isDry = win.appId === "notepad" && !!dryNotepads[win.id];
+          const titleBarExtra = isDry ? (
+            <span className="ml-1 inline-flex animate-shake-hint items-center rounded-full bg-[#FDE7E9] px-2 py-0.5 text-[10.5px] font-medium text-[#A4262C]">
+              ← Shake to refill →
+            </span>
+          ) : undefined;
+
+          return (
+            <PhysicsWindow
+              key={win.id}
+              win={win}
+              icon={renderAppIcon(win.appId)}
+              isFocused={focusedId === win.id && !win.minimized}
+              onFocus={() => focusWindow(win.id)}
+              onMinimize={() => minimizeWindow(win.id)}
+              onToggleMaximize={() => toggleMaximize(win.id)}
+              onSetMaximized={(v) => setMaximized(win.id, v)}
+              onRequestClose={() => requestClose(win)}
+              onResize={(w, h) => resizeWindow(win.id, w, h)}
+              onHostileAction={handleHostileAction}
+              onShake={win.appId === "notepad" ? (intensity) => handleShake(win.id, intensity) : undefined}
+              titleBarExtra={titleBarExtra}
+            >
+              {win.appId === "notepad" && (
+                <InkPad
+                  fileName={win.payload?.fileName ?? "Untitled.txt"}
+                  initialText={win.payload?.initialText ?? ""}
+                  massKg={massKg}
+                  shakeSignal={shakeSignals[win.id] ?? EMPTY_SHAKE}
+                  onDryChange={(dry) =>
+                    setDryNotepads((prev) => (prev[win.id] === dry ? prev : { ...prev, [win.id]: dry }))
+                  }
+                  onToast={showToast}
+                />
+              )}
+              {win.appId === "phone" && <MathDial onToast={showToast} />}
+              {win.appId === "calculator" && <Countulator />}
+            </PhysicsWindow>
+          );
+        })}
+      </div>
+
       {/* ───────────────── Taskbar ───────────────── */}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex h-[48px] items-center justify-between bg-[#F3F3F3]/85 px-2 text-black/80 backdrop-blur-2xl">
+      <div className="absolute inset-x-0 bottom-0 z-30 flex h-[48px] items-center justify-between border-t border-black/[0.06] bg-[#F3F3F3]/85 px-2 text-black/80 backdrop-blur-2xl">
         {/* left */}
         <div className="flex flex-1 items-center gap-1">
           <button
@@ -270,15 +627,21 @@ export function Desktop({ onRestart, onLock }: Props) {
             type="button"
             aria-label="Search"
             onClick={() => showToast("Search found 0 results. It also searched itself.")}
-            className="flex h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5"
+            className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 sm:flex"
           >
             <SearchIcon className="h-[19px] w-[19px]" />
           </button>
           <button
             type="button"
             aria-label="Task view"
-            onClick={() => showToast("No other windows. Just this one. And the one you imagined.")}
-            className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 sm:flex"
+            onClick={() =>
+              showToast(
+                windows.length === 0
+                  ? "No open windows. Just the wallpaper, staring back."
+                  : `${windows.length} window${windows.length === 1 ? "" : "s"} open (${visibleCount} visible). All of them are heavy.`,
+              )
+            }
+            className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 md:flex"
           >
             <TaskViewIcon className="h-[19px] w-[19px]" />
           </button>
@@ -286,7 +649,7 @@ export function Desktop({ onRestart, onLock }: Props) {
             type="button"
             aria-label="Widgets"
             onClick={() => showToast("Widgets: a clock, and the fact that you clicked this.")}
-            className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 md:flex"
+            className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 lg:flex"
           >
             <WidgetsIcon className="h-[19px] w-[19px]" />
           </button>
@@ -294,21 +657,55 @@ export function Desktop({ onRestart, onLock }: Props) {
             type="button"
             aria-label="Chat"
             onClick={() => showToast("You have 1 unread message. It's from us. It's rude.")}
-            className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 lg:flex"
+            className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 xl:flex"
           >
             <ChatIcon className="h-[19px] w-[19px]" />
           </button>
-          {PINNED.slice(0, 3).map(({ label, icon: Icon, accent }) => (
+
+          {/* Real pinned hostile apps */}
+          {TASKBAR_APPS.map(({ appId, label, icon: Icon }) => {
+            const matching = windows.filter((w) => w.appId === appId);
+            const isOpen = matching.length > 0;
+            const isActive = matching.some((w) => w.id === focusedId && !w.minimized);
+            return (
+              <button
+                key={appId}
+                type="button"
+                aria-label={label}
+                title={label}
+                onClick={() => handleTaskbarAppClick(appId)}
+                className={cn(
+                  "relative flex h-10 w-10 items-center justify-center rounded-[4px] transition-colors hover:bg-black/5",
+                  isActive && "bg-white/65 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)] hover:bg-white/80",
+                )}
+              >
+                <Icon className="h-[22px] w-[22px]" />
+                {isOpen && (
+                  <span
+                    className={cn(
+                      "absolute bottom-0.5 left-1/2 h-[3px] -translate-x-1/2 rounded-full transition-all duration-150",
+                      isActive ? "w-[16px] bg-[#005FB8]" : "w-[6px] bg-black/45",
+                    )}
+                  />
+                )}
+              </button>
+            );
+          })}
+
+          {/* Decorative placeholder pinned icons */}
+          {[
+            { label: "Edge", icon: EdgeIcon },
+            { label: "File Explorer", icon: FolderIcon },
+          ].map(({ label, icon: Icon }) => (
             <button
               key={label}
               type="button"
               aria-label={label}
+              title={label}
               onClick={() => showToast(`${label} — this is a placeholder. We ran out of budget.`)}
-              className="relative hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 md:flex"
+              className="hidden h-10 w-10 items-center justify-center rounded-[4px] hover:bg-black/5 lg:flex"
             >
               <Icon className="h-[21px] w-[21px]" />
-              <span className="absolute bottom-0.5 left-1/2 h-[3px] w-[16px] -translate-x-1/2 rounded-full bg-black/45" />
-              <span className="sr-only" style={{ color: accent }} />
             </button>
           ))}
         </div>
@@ -383,124 +780,136 @@ export function Desktop({ onRestart, onLock }: Props) {
       {startOpen && (
         <div className="absolute bottom-[56px] left-1/2 z-40 -translate-x-1/2">
           <div className="w-[640px] max-w-[94vw] animate-rise-in rounded-lg border border-black/10 bg-[#FDFDFD]/96 p-6 text-black/90 shadow-[0_16px_56px_rgba(0,0,0,0.35)] backdrop-blur-2xl">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full border border-black/25 bg-white px-3 text-[13px] text-black/50">
-              <SearchIcon className="h-4 w-4 shrink-0 text-black/50" />
-              <span className="truncate">Search for apps, settings, and documents</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => showToast("All 4,281 apps. None of them work.")}
-              className="h-8 rounded-full border border-black/25 px-4 text-[13px] hover:bg-black/5"
-            >
-              All apps
-            </button>
-          </div>
-
-          <div className="mt-6 flex items-center justify-between">
-            <span className="text-[14px] font-semibold">Pinned</span>
-            <button
-              type="button"
-              onClick={() => showToast("All apps >")}
-              className="text-[13px] text-black/60 hover:underline"
-            >
-              All apps &gt;
-            </button>
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-1 sm:grid-cols-6">
-            {PINNED.map(({ label, icon: Icon }) => (
+            <div className="flex items-center gap-3">
+              <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full border border-black/25 bg-white px-3 text-[13px] text-black/50">
+                <SearchIcon className="h-4 w-4 shrink-0 text-black/50" />
+                <span className="truncate">Search for apps, settings, and documents</span>
+              </div>
               <button
-                key={label}
                 type="button"
-                onClick={() => showToast(`${label} — placeholder. Beautifully pointless.`)}
-                className="flex flex-col items-center gap-1.5 rounded-[4px] px-1 py-3 hover:bg-black/[0.06]"
+                onClick={() => showToast("All 4,281 apps. Three of them work. You're welcome.")}
+                className="h-8 rounded-full border border-black/25 px-4 text-[13px] hover:bg-black/5"
               >
-                <Icon className="h-8 w-8" />
-                <span className="max-w-[80px] truncate text-center text-[12px] leading-4">{label}</span>
+                All apps
               </button>
-            ))}
-          </div>
+            </div>
 
-          <div className="mt-6 border-t border-black/10 pt-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[14px] font-semibold">Recommended</span>
+            <div className="mt-6 flex items-center justify-between">
+              <span className="text-[14px] font-semibold">Pinned</span>
               <button
                 type="button"
-                onClick={() => showToast("More recommended files. Fewer regrets.")}
+                onClick={() => showToast("All apps >")}
                 className="text-[13px] text-black/60 hover:underline"
               >
-                More &gt;
+                All apps &gt;
               </button>
             </div>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {RECOMMENDED.map(({ label, meta, icon: Icon }) => (
+            <div className="mt-3 grid grid-cols-3 gap-1 sm:grid-cols-6">
+              {PINNED.map(({ label, icon: Icon, appId }) => (
                 <button
                   key={label}
                   type="button"
-                  onClick={() => showToast(`Opening ${label}. Just kidding.`)}
-                  className="flex items-center gap-3 rounded-[4px] px-2 py-2 text-left hover:bg-black/[0.06]"
+                  onClick={() => {
+                    if (appId) {
+                      openWindow(appId);
+                    } else {
+                      showToast(`${label} — placeholder. Beautifully pointless.`);
+                    }
+                  }}
+                  className="flex flex-col items-center gap-1.5 rounded-[4px] px-1 py-3 hover:bg-black/[0.06]"
                 >
-                  <Icon className="h-7 w-7 shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-[12px] leading-4">{label}</span>
-                    <span className="block truncate text-[11px] leading-4 text-black/50">{meta}</span>
-                  </span>
+                  <Icon className="h-8 w-8" />
+                  <span className="max-w-[80px] truncate text-center text-[12px] leading-4">{label}</span>
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-black/10 pt-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10">
-                <PersonGlyph className="h-5 w-5" />
-              </span>
-              <span className="text-[13px]">HostileOS User</span>
+            <div className="mt-6 border-t border-black/10 pt-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[14px] font-semibold">Recommended</span>
+                <button
+                  type="button"
+                  onClick={() => showToast("More recommended files. Fewer regrets.")}
+                  className="text-[13px] text-black/60 hover:underline"
+                >
+                  More &gt;
+                </button>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {RECOMMENDED.map(({ label, meta, icon: Icon, fileText }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      if (fileText) {
+                        openTextFile(label, fileText);
+                      } else {
+                        showToast(`Opening ${label}. Just kidding.`);
+                      }
+                    }}
+                    className="flex items-center gap-3 rounded-[4px] px-2 py-2 text-left hover:bg-black/[0.06]"
+                  >
+                    <Icon className="h-7 w-7 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[12px] leading-4">{label}</span>
+                      <span className="block truncate text-[11px] leading-4 text-black/50">{meta}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="relative">
-              <button
-                type="button"
-                aria-label="Power"
-                onClick={() => setPowerOpen((v) => !v)}
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-[4px] hover:bg-black/[0.07]",
-                  powerOpen && "bg-black/10",
-                )}
-              >
-                <PowerIcon className="h-4 w-4" />
-              </button>
-              {powerOpen && (
-                <div className="absolute bottom-10 right-0 z-50 w-56 animate-rise-in overflow-hidden rounded-lg border border-black/10 bg-white/97 p-1 shadow-[0_12px_40px_rgba(0,0,0,0.3)] backdrop-blur-2xl">
-                  <MenuRow
-                    onClick={() => {
-                      closeAll();
-                      showToast("Sleep is not supported. Try again, but louder.");
-                    }}
-                  >
-                    Sleep
-                  </MenuRow>
-                  <MenuRow
-                    onClick={() => {
-                      closeAll();
-                      showToast("Shutting down. (Not shutting down.)");
-                    }}
-                  >
-                    Shut down
-                  </MenuRow>
-                  <MenuRow
-                    onClick={() => {
-                      closeAll();
-                      onRestart();
-                    }}
-                  >
-                    Restart
-                  </MenuRow>
-                  <div className="px-3 pb-1.5 pt-1 text-[11px] leading-4 text-black/50">
-                    Restart replays the boot sequence. For testing. Obviously.
+
+            <div className="mt-4 flex items-center justify-between border-t border-black/10 pt-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10">
+                  <PersonGlyph className="h-5 w-5" />
+                </span>
+                <span className="text-[13px]">HostileOS User</span>
+              </div>
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="Power"
+                  onClick={() => setPowerOpen((v) => !v)}
+                  className={cn(
+                    "flex h-8 w-8 items-center justify-center rounded-[4px] hover:bg-black/[0.07]",
+                    powerOpen && "bg-black/10",
+                  )}
+                >
+                  <PowerIcon className="h-4 w-4" />
+                </button>
+                {powerOpen && (
+                  <div className="absolute bottom-10 right-0 z-50 w-56 animate-rise-in overflow-hidden rounded-lg border border-black/10 bg-white/97 p-1 shadow-[0_12px_40px_rgba(0,0,0,0.3)] backdrop-blur-2xl">
+                    <MenuRow
+                      onClick={() => {
+                        closeAll();
+                        showToast("Sleep is not supported. Try again, but louder.");
+                      }}
+                    >
+                      Sleep
+                    </MenuRow>
+                    <MenuRow
+                      onClick={() => {
+                        closeAll();
+                        showToast("Shutting down. (Not shutting down.)");
+                      }}
+                    >
+                      Shut down
+                    </MenuRow>
+                    <MenuRow
+                      onClick={() => {
+                        closeAll();
+                        onRestart();
+                      }}
+                    >
+                      Restart
+                    </MenuRow>
+                    <div className="px-3 pb-1.5 pt-1 text-[11px] leading-4 text-black/50">
+                      Restart replays the boot sequence. For testing. Obviously.
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -516,7 +925,7 @@ export function Desktop({ onRestart, onLock }: Props) {
       {/* ───────────────── Desktop right-click menu ───────────────── */}
       {menu && (
         <div
-          className="fixed z-50 w-[240px] animate-fade-in overflow-hidden rounded-lg border border-black/10 bg-white/97 py-1 text-black/90 shadow-[0_12px_40px_rgba(0,0,0,0.32)] backdrop-blur-2xl"
+          className="fixed z-50 w-[240px] animate-fade-in overflow-visible rounded-lg border border-black/10 bg-white/97 py-1 text-black/90 shadow-[0_12px_40px_rgba(0,0,0,0.32)] backdrop-blur-2xl"
           style={{ left: Math.min(menu.x, window.innerWidth - 250), top: Math.min(menu.y, window.innerHeight - 340) }}
           onContextMenu={(e) => e.preventDefault()}
         >
@@ -567,7 +976,11 @@ export function Desktop({ onRestart, onLock }: Props) {
                     key={o}
                     onClick={() => {
                       setMenu(null);
-                      showToast(`New ${o} created. It will be deleted by Thursday.`);
+                      if (o === "Text Document") {
+                        openWindow("notepad");
+                      } else {
+                        showToast(`New ${o} created. It will be deleted by Thursday.`);
+                      }
                     }}
                   >
                     {o}
@@ -581,6 +994,17 @@ export function Desktop({ onRestart, onLock }: Props) {
       {/* dismiss popovers */}
       {(menu || startOpen || calendarOpen || trayOpen || userOpen || powerOpen) && (
         <button type="button" aria-label="Close" onClick={closeAll} className="fixed inset-0 z-20 cursor-default" />
+      )}
+
+      {/* ───────────────── Hostile Dual-Negative Close Dialog ───────────────── */}
+      {closeTarget && (
+        <HostileCloseDialog
+          windowTitle={closeTarget.title}
+          attemptIndex={closeTarget.attempt}
+          failedAttempts={closeFailures[closeTarget.id] ?? 0}
+          onConfirmClose={confirmClose}
+          onKeepOpen={keepOpen}
+        />
       )}
 
       {/* ───────────────── Toast ───────────────── */}

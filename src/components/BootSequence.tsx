@@ -22,10 +22,20 @@ export function BootSequence({ onComplete }: Props) {
   const [logoVisible, setLogoVisible] = useState(false);
   const [barVisible, setBarVisible] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [cursorVisible, setCursorVisible] = useState(false);
+  const cursorTimerRef = useRef(0);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
+
+  useEffect(() => () => window.clearTimeout(cursorTimerRef.current), []);
+
+  const revealCursor = () => {
+    setCursorVisible(true);
+    window.clearTimeout(cursorTimerRef.current);
+    cursorTimerRef.current = window.setTimeout(() => setCursorVisible(false), 2500);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -112,7 +122,10 @@ export function BootSequence({ onComplete }: Props) {
   }, []);
 
   return (
-    <div className="fixed inset-0 cursor-none select-none overflow-hidden bg-black">
+    <div
+      onPointerMove={revealCursor}
+      className={`fixed inset-0 select-none overflow-hidden bg-black ${cursorVisible ? "cursor-default" : "cursor-none"}`}
+    >
       {/* Logo */}
       <div
         className="absolute transition-opacity duration-300 ease-out"
